@@ -1,0 +1,5 @@
+# real Wi-Fi and API secrets never go in the repo
+firmware/secrets.yaml
+__pycache__/
+*.pyc
+.esphome/

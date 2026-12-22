@@ -1,0 +1,224 @@
+# Plant Cam - stage 2: camera + light sensor + 3 soil moisture sensors
+# Board: AI-Thinker ESP32-CAM (OV2640) on ESP32-CAM-MB programmer
+# Sensors share one I2C bus on GPIO14 (SDA) / GPIO15 (SCL):
+#   BH1750 light sensor   0x23  (ADDR pin low or floating)
+#   ADS1115 ADC           0x48  (ADDR pin to GND); soil sensors on A0, A1, A2, A3 spare
+# GPIO12 left free (boot strapping pin), GPIO13 kept free for a future pump driver.
+
+esphome:
+  name: plant-cam
+  friendly_name: Plant Cam
+
+esp32:
+  board: esp32cam
+
+# 4 MB PSRAM on the AI-Thinker board; needed for full-resolution frames
+psram:
+
+logger:
+
+# Encrypted native API; the PC-side Python service will use this later
+api:
+  encryption:
+    key: !secret api_key
+
+ota:
+  - platform: esphome
+    encryption: {}
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  # Wi-Fi power saving causes dropped frames and timeouts on this board
+  power_save_mode: none
+  # Fallback hotspot if it can't join your network
+  ap:
+    ssid: "Plant-Cam Fallback"
+    password: !secret fallback_password
+
+captive_portal:
+
+# Small status page at http://plant-cam.local (or the IP shown in the logs)
+web_server:
+  port: 80
+  ota: false   # no unauthenticated firmware uploads through the web page
+
+# Red LED on the back of the board (GPIO33, active low): blinks on errors
+status_led:
+  pin:
+    number: GPIO33
+    inverted: true
+
+i2c:
+  # Camera's control bus (fixed by the board)
+  - id: camera_bus
+    sda: GPIO26
+    scl: GPIO27
+  # Sensor bus: BH1750 + ADS1115 (both have pull-ups on their boards)
+  - id: sensor_bus
+    sda: GPIO14
+    scl: GPIO15
+    frequency: 100kHz
+    scan: true            # logs the addresses it finds at boot: expect 0x23 and 0x48
+
+ads1115:
+  - id: adc
+    i2c_id: sensor_bus
+    address: 0x48
+
+# ---------------------------------------------------------------------------
+# Camera: standard AI-Thinker pin map
+# ---------------------------------------------------------------------------
+esp32_camera:
+  name: Plant Camera
+  external_clock:
+    pin: GPIO0
+    frequency: 20MHz
+  i2c_id: camera_bus
+  data_pins: [GPIO5, GPIO18, GPIO19, GPIO21, GPIO36, GPIO39, GPIO34, GPIO35]
+  vsync_pin: GPIO25
+  href_pin: GPIO23
+  pixel_clock_pin: GPIO22
+  power_down_pin: GPIO32
+  # Full 2 MP. Drop to 1280x1024 or 1024x768 if you see Wi-Fi timeouts.
+  resolution: 1600x1200
+  jpeg_quality: 10        # 10 = high quality, 63 = smallest file
+  max_framerate: 2 fps
+  idle_framerate: 0.1 fps
+
+# Browser test endpoints (LAN only, no password):
+#   live stream: http://plant-cam.local:8080
+#   still photo: http://plant-cam.local:8081
+esp32_camera_web_server:
+  - port: 8080
+    mode: stream
+  - port: 8081
+    mode: snapshot
+
+# ---------------------------------------------------------------------------
+# Flash LED (GPIO4). Off at boot. Useful later as fixed fill light for
+# consistent daily photos.
+# ---------------------------------------------------------------------------
+output:
+  - platform: ledc
+    pin: GPIO4
+    id: flash_led_output
+    channel: 2            # keep clear of the camera's clock channel
+
+light:
+  - platform: monochromatic
+    output: flash_led_output
+    name: Flash LED
+    restore_mode: ALWAYS_OFF
+
+# ---------------------------------------------------------------------------
+# Diagnostics: the main thing to check at the window
+# ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# Soil moisture calibration: replace the two voltages per pot after testing.
+#   DRY = reading with the probe in open air (or bone-dry soil)
+#   WET = reading with the probe in a glass of water up to the line
+# Capacitive sensors read LOWER voltage when wetter.
+# ---------------------------------------------------------------------------
+substitutions:
+  pot1_dry: "2.60"
+  pot1_wet: "1.20"
+  pot2_dry: "2.60"
+  pot2_wet: "1.20"
+  pot3_dry: "2.60"
+  pot3_wet: "1.20"
+
+sensor:
+  # Light at the plants, in lux (PC service turns this into daily light integral)
+  - platform: bh1750
+    i2c_id: sensor_bus
+    name: Plant Light
+    address: 0x23
+    update_interval: 60s
+
+  # Raw probe voltages (diagnostic; use these for calibration)
+  - platform: ads1115
+    ads1115_id: adc
+    multiplexer: A0_GND
+    gain: 4.096           # 0-4.096 V range; sensors run on 3.3 V
+    name: Pot 1 Probe Voltage
+    id: pot1_v
+    entity_category: diagnostic
+    update_interval: 60s
+    filters:
+      - median:
+          window_size: 5
+          send_every: 1
+  - platform: ads1115
+    ads1115_id: adc
+    multiplexer: A1_GND
+    gain: 4.096
+    name: Pot 2 Probe Voltage
+    id: pot2_v
+    entity_category: diagnostic
+    update_interval: 60s
+    filters:
+      - median:
+          window_size: 5
+          send_every: 1
+  - platform: ads1115
+    ads1115_id: adc
+    multiplexer: A2_GND
+    gain: 4.096
+    name: Pot 3 Probe Voltage
+    id: pot3_v
+    entity_category: diagnostic
+    update_interval: 60s
+    filters:
+      - median:
+          window_size: 5
+          send_every: 1
+
+  # Moisture in percent (0 = dry calibration point, 100 = wet)
+  - platform: copy
+    source_id: pot1_v
+    name: Pot 1 Moisture
+    unit_of_measurement: "%"
+    accuracy_decimals: 0
+    filters:
+      - calibrate_linear:
+          - ${pot1_dry} -> 0
+          - ${pot1_wet} -> 100
+      - clamp:
+          min_value: 0
+          max_value: 100
+  - platform: copy
+    source_id: pot2_v
+    name: Pot 2 Moisture
+    unit_of_measurement: "%"
+    accuracy_decimals: 0
+    filters:
+      - calibrate_linear:
+          - ${pot2_dry} -> 0
+          - ${pot2_wet} -> 100
+      - clamp:
+          min_value: 0
+          max_value: 100
+  - platform: copy
+    source_id: pot3_v
+    name: Pot 3 Moisture
+    unit_of_measurement: "%"
+    accuracy_decimals: 0
+    filters:
+      - calibrate_linear:
+          - ${pot3_dry} -> 0
+          - ${pot3_wet} -> 100
+      - clamp:
+          min_value: 0
+          max_value: 100
+
+  - platform: wifi_signal
+    name: WiFi Signal
+    update_interval: 30s
+  - platform: uptime
+    name: Uptime
+
+text_sensor:
+  - platform: wifi_info
+    ip_address:
+      name: IP Address
