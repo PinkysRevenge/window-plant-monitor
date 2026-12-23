@@ -30,7 +30,7 @@ cam = lf.camera_mount_body() + lf.camera_lid_body()
 hy = lf.BOX_LY / 2 - lf.BOX_WALL
 board_c = loc * (lf.box(lf.LENS_X - 14.75, lf.LENS_X + 14.75, -hy + 1.0, -hy + 41.0, 0.05, lf.LENS_K - 6.7)
                  + lf.box(lf.LENS_X - 5.5, lf.LENS_X + 5.5, lf.LENS_Y - 5.5, lf.LENS_Y + 5.5, 0.05, lf.LENS_MODULE_TOP)
-                 + lf.bd.Pos(lf.LENS_X, lf.LENS_Y, 0.05) * lf.bd.Cylinder(4.0, lf.LENS_K - 0.05, align=(lf.bd.Align.CENTER, lf.bd.Align.CENTER, lf.bd.Align.MIN))
+                 + lf.bd.Pos(lf.LENS_X, lf.LENS_Y, 0.05) * lf.bd.Cylinder(3.85, lf.LENS_K - 0.05, align=(lf.bd.Align.CENTER, lf.bd.Align.CENTER, lf.bd.Align.MIN))
                  + lf.box(lf.LENS_X - 5.15, lf.LENS_X + 5.15, -hy - 30, -hy + 1.0, 7.0 - 3.07, 7.0 + 3.07))   # plug, 22 mm + cable
 
 for name, body, slab in (("sensor clip", sens, board_s), ("camera mount", cam, board_c)):
