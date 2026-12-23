@@ -388,16 +388,17 @@ CAM_SCREW_Z = (CAM_Z - 39, CAM_Z + 26)
 BOX_WALL = 2.0
 BOX_LX = 29.5 + 1.0 + 2 * BOX_WALL           # along t: board width 29.5 + clearance
 BOX_LY = 40.0 + 2.0 + 2 * BOX_WALL           # across the frame: board length 40 + clearance
-BOX_H = 25.0                                 # wall height above the floor (= plate face)
+BOX_H = 17.0                                 # wall height above the floor; 8 mm off the first print (test fit)
 LID_T, SKIRT_H, SKIRT_T = 2.0, 4.0, 1.2
-# measured stack: 40 x 29.5 mm, MB pin tails on the floor, lens front 23.2 mm up (camera folded flat),
+# measured stack: 40 x 29.5 mm, MB pin tails on the floor, lens barrel up into the lid hole (box 8 mm shallower after the test fit),
 # 8 mm barrel, lens centred across the board, 9.6 mm from the end away from the USB port
 LENS_X = BOX_LX / 2
 LENS_Y = BOX_LY / 2 - BOX_WALL - 1.0 - 9.6   # toward the room; the USB end faces the glass
-LENS_K = 23.2
+LENS_K = BOX_H + 1.5                         # test fit: the 8 mm barrel pokes up into the lid's lens hole
+LENS_MODULE_TOP = LENS_K - 4.5               # square camera module under the barrel stays below the lid
 LENS_HOLE = 10.0                             # at the lid's inner face, flaring 45 deg to the outside
 USB_W, USB_K0, USB_K1 = 12.0, 3.0, 11.0      # plug 10.3 x 6.15, port centre 7.0 up (2.5 tails + 4.5)
-WIRE_X0, WIRE_W, WIRE_K0 = 3.0, 6.0, 14.0     # 4-wire sensor bundle notch, lower (upright) side of the back wall
+WIRE_X0, WIRE_W, WIRE_K0 = 3.0, 6.0, 6.0     # 4-wire sensor bundle notch, lower (upright) side of the back wall
 
 
 def cam_box_loc():
@@ -416,7 +417,7 @@ def cam_tray_local():
     # the lid skirt closes its top 4 mm, leaving a 6 x 7 mm passage at the level of the ESP32 header pins
     tray -= box(WIRE_X0, WIRE_X0 + WIRE_W, -hy - 1, -hy + w + 1, WIRE_K0, BOX_H + 1)
     for y in (-8.0, 0.0, 8.0):                                                       # vents, upper and lower walls
-        tray -= box(-1, BOX_LX + 1, y - 1.0, y + 1.0, 8.0, 18.0)
+        tray -= box(-1, BOX_LX + 1, y - 1.0, y + 1.0, 4.0, BOX_H - SKIRT_H - 1.5)
     k = BOX_H - SKIRT_H / 2                                                          # lid detent grooves
     tray -= box(w - 0.5, BOX_LX - w + 0.5, -10, 10, k - 0.7, k + 0.7)
     return tray
