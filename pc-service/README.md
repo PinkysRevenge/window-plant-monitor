@@ -98,7 +98,8 @@ dark day that can mean a morning start.
   exceeds 13 hours, which the service can't prevent.
 - Switching the plug by hand doesn't last: the service puts it back within a minute.
 
-**Refill tasks.** Created after 30 minutes below 30%, closed above 40%. If you tick one off yourself, it
+**Refill tasks.** Created after 30 minutes below 30%, closed above 40%. The description says how much
+water to add (`reservoir_cups`). If you tick one off yourself, it
 isn't created again for 12 hours, because the soil takes time to wick. Only tasks the service created are
 closed.
 

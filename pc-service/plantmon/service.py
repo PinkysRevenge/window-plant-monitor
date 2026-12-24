@@ -250,7 +250,9 @@ class Service:
             key = f"refill:{pot}"
             samples = self.db.readings(pot_entity(pot), now - 6 * 3600, now)
             if dry_minutes(samples, watering.dry_below_percent, now) >= watering.dry_for_minutes:
-                await self.tasks.ensure(key, f"Refill pot {pot}", watering.recreate_after_hours)
+                await self.tasks.ensure(key, f"Refill pot {pot}", watering.recreate_after_hours,
+                                        description=f"Add {watering.reservoir_cups:g} cups of water "
+                                                    "to fill the reservoir.")
             elif (samples and now - samples[-1][0] < 600
                   and samples[-1][1] > watering.dry_below_percent + watering.recovered_margin):
                 await self.tasks.resolve(key)
