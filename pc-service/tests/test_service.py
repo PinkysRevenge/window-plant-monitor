@@ -28,11 +28,13 @@ class FakeTodoist:
 
     def __init__(self, **tasks):
         self.tasks, self.created, self.closed = dict(tasks), [], []
+        self.descriptions = []
 
     async def list_open(self):
         return dict(self.tasks)
 
-    async def create(self, content):
+    async def create(self, content, description=""):
+        self.descriptions.append(description)
         id_ = f"t{len(self.created)}"
         self.created.append(content)
         self.tasks[id_] = content
@@ -134,6 +136,7 @@ def test_refill_task_created_once_then_closed_on_recovery(make_service):
     asyncio.run(service.check_tasks())
     todoist = service.tasks.client
     assert todoist.created == ["Refill pot 1"]
+    assert todoist.descriptions == ["Add 3 cups of water to fill the reservoir."]
     service.db.add_reading(time.time(), "Pot 1 Moisture", 38)  # not yet above 40
     asyncio.run(service.check_tasks())
     assert todoist.closed == []

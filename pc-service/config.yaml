@@ -36,6 +36,7 @@ lights:
   fallback_end: "20:00"
 
 watering:
+  reservoir_cups: 3                # water to fill one pot's reservoir; shown in the refill task
   dry_below_percent: 30
   dry_for_minutes: 30
   recovered_margin: 10             # close the task above dry_below_percent + this

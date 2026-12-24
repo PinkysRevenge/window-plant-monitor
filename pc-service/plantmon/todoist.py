@@ -46,9 +46,9 @@ class TodoistClient:
             if not cursor:
                 return tasks
 
-    async def create(self, content: str) -> str:
+    async def create(self, content: str, description: str = "") -> str:
         """Create a task in the Inbox (the default without a project_id)."""
-        return (await self._request("POST", "/tasks", json={"content": content}))["id"]
+        return (await self._request("POST", "/tasks", json={"content": content, "description": description}))["id"]
 
     async def close(self, task_id: str) -> None:
         await self._request("POST", f"/tasks/{task_id}/close")
@@ -71,7 +71,7 @@ class TaskManager:
         return open_
 
     async def ensure(self, key: str, content: str, quiet_hours: float = 0,
-                     fuzzy: bool = False) -> bool:
+                     fuzzy: bool = False, description: str = "") -> bool:
         """Create the task unless one like it is open. Returns True if it was created."""
         same = similar if fuzzy else (lambda a, b: normalize(a) == normalize(b))
         if any(same(content, other) for other in (await self._open()).values()):
@@ -80,10 +80,11 @@ class TaskManager:
         if closed and time.time() - closed < quiet_hours * 3600:
             return False
         if self.dry_run:
-            log.info("DRY RUN: would create Todoist task %r", content)
+            log.info("DRY RUN: would create Todoist task %r (%s)", content,
+                     description or "no description")
             id_ = f"dry-{time.time_ns()}"
         else:
-            id_ = await self.client.create(content)
+            id_ = await self.client.create(content, description)
             log.info("Created Todoist task %r", content)
         self.db.add_task(id_, key, content, time.time())
         return True
