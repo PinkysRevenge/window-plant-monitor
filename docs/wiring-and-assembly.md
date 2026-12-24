@@ -36,8 +36,9 @@ Everything runs on the ESP32-CAM's 3.3 V. The light sensor and the ADC share one
   lie flat against the inside of the front wall (18.8 mm wide in a 21.2 mm channel; two can stack). Keep
   them clear of the screw tips 17.5 mm from each segment end. Make the connections and close the levers
   before sliding them in. Use 24 AWG or heavier wire, or fold thinner leads back on themselves.
-- **BH1750**: on the sensor clip on the crossbar, facing up. Its 4-wire cable runs along the crossbar
-  channel and down the upright.
+- **BH1750**: on the sensor clip on the crossbar, tilted 45 degrees toward the glass. Slide the board in from
+  the open end until it stops, wire end last. Press the four wires into the channel on the clip's open side:
+  down the post, back along the cap, then into the crossbar's rear slot. Do this before snapping the clip on.
 - **Soil probes**: one per pot, pushed in only to the marked line. Seal the electronics at the top first.
   Extend the probe leads with 3-conductor wire to the ADS1115.
 
