@@ -1,0 +1,52 @@
+# Plant monitor settings. No secrets here: those come from environment
+# variables and the ESPHome secrets file. The running service picks up edits
+# to this file within 10 minutes; restart it after changing esp32 settings.
+
+location:
+  latitude: 39.88
+  longitude: -105.06
+  timezone: America/Denver
+
+esp32:
+  host: plant-cam.local            # its IP changes (192.168.4.128 on 2026-12-24)
+  port: 6053
+  secrets_file: '~\plant-cam\secrets.yaml'   # api_key is read from here
+  snapshot_url: http://plant-cam.local:8081
+  light_entity: Plant Light
+  flash_entity: Flash LED
+
+pots:                              # disabled pots are ignored everywhere
+  1: {enabled: true}
+  2: {enabled: false}
+  3: {enabled: false}
+
+lights:
+  plug_alias: null                 # name of the grow-light plug in the Kasa app, e.g. "Grow Lights"
+  plug_host: null                  # filled in by discovery
+  led_lux_at_canopy: null          # filled in by calibrate-led
+  sun_ppfd_per_lux: 0.0185
+  led_ppfd_per_lux: 0.018
+  target_dli: 12                   # mol/m2/day
+  window_start: "07:00"            # lights are never on outside this window
+  window_end: "20:00"
+  max_light_hours: 13              # counted from sunrise, or the first lights-on if earlier
+  replan_minutes: 10
+  stay_on_minutes: 30              # avoids flicker: once on, only go off for a gap longer than this
+  fallback_start: "16:00"          # fixed schedule used until calibrate-led has been run
+  fallback_end: "20:00"
+
+watering:
+  dry_below_percent: 30
+  dry_for_minutes: 30
+  recovered_margin: 10             # close the task above dry_below_percent + this
+  recreate_after_hours: 12         # after you tick a refill task off, give the soil time to wick
+
+review:
+  time: "12:30"
+  latest: "15:00"                  # if the PC was off at 12:30, catch up until this time
+  flash_brightness_percent: 0      # 0 = flash off
+  model: claude-haiku-5-5
+  max_tasks_per_day: 2
+
+health:
+  offline_minutes: 30

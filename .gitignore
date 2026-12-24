@@ -3,3 +3,11 @@ firmware/secrets.yaml
 __pycache__/
 *.pyc
 .esphome/
+
+# PC service: local data, logs and environment
+.env
+*.env
+pc-service/data/
+pc-service/logs/
+pc-service/.venv/
+.pytest_cache/

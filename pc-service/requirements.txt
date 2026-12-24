@@ -1,0 +1,7 @@
+aioesphomeapi>=46.34,<47
+anthropic>=2.25,<3
+pillow>=13,<14
+python-kasa>=0.13,<0.14
+PyYAML>=6.0,<7
+tzdata
+pytest>=9,<10
