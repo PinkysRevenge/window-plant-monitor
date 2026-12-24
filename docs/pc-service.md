@@ -1,6 +1,8 @@
 # PC service spec
 
-Runs on an always-on Windows PC on the same network. Not built yet; this is the spec.
+Runs on an always-on Windows PC on the same network. This is the original spec.
+It is built in [pc-service/](../pc-service/README.md); where the two differ, that README is right (for example, the
+lights are now limited to 07:00 to 20:00).
 
 1. **Logging.** Connect to the ESP32-CAM with aioesphomeapi (API key from `secrets.yaml`). Log every reading to SQLite.
 2. **Light control.** The grow lights are on a Kasa HS103 (python-kasa, fixed IP; newer Kasa firmware

@@ -28,6 +28,7 @@ stl/test-kit/               fit-test coupons
 step/                       full assembly STEP
 firmware/plant-cam.yaml     ESPHome config (camera + sensors)
 docs/                       parts list, print guide, wiring and assembly, PC service spec
+pc-service/                 Python service: logging, light control, tasks, daily photo review
 ```
 
 ## Start here
@@ -36,13 +37,13 @@ docs/                       parts list, print guide, wiring and assembly, PC ser
 2. [Print guide](docs/printing.md), starting with the fit-test kit
 3. [Wiring and assembly](docs/wiring-and-assembly.md)
 4. [Firmware setup](firmware/README.md)
-5. [PC service spec](docs/pc-service.md)
+5. [PC service setup](pc-service/README.md)
 
 ## Status
 
 - Frame, camera box and test kit: designed and checked, test prints in progress
 - Firmware: stage 2 config written and validated, not yet flashed
-- PC service: spec written, not yet built
+- PC service: built, see [pc-service/](pc-service/README.md)
 
 ## Editing the model
 
