@@ -296,39 +296,85 @@ def hanger_body(xc=0.0, w=20.0):
     return body
 
 
-def sensor_clip_profile():
-    """(y, z) outline: a cap on the crossbar's top with a short snap lip over the front edge and a
-    hook under the upper lip of the rear opening."""
-    yb = Y0 + D
-    top = CB_Z0 + A
+# Light sensor clip (GY-302 / BH1750 board, 13.9 x 18.5 mm, wires soldered to its back at one short end).
+# u runs along the crossbar from the closed end of the clip (+x) to the wire end (-x, facing the left jamb).
+SC_BL, SC_BW = 18.5, 13.9        # sensor board length (along the crossbar) and width
+SC_STOP = 1.2                    # end wall the board slides up against
+SC_TAIL = 2.5                    # room past the board's wire end for the wires to turn
+SC_W = SC_STOP + 0.3 + SC_BL + SC_TAIL          # 22.5 overall
+SC_RELIEF = 5.5                  # floor removed under this much of the board's wire end (solder, wires)
+SC_POCKET = 4.0                  # depth of that relief
+SC_LIP_END = SC_STOP + 10.2      # rail lips stop short of the parts on the board's face
+SC_G, SC_GU = 3.6, 12.0          # wire channel width, and the u where it starts (open at the wire end)
+SC_ROOF = 1.8                    # cap thickness over the wire channel
+SC_POST = (4.2, 11.0)            # post, front and rear faces behind the crossbar's front face
+SC_TRAY = 5.6                    # tray thickness behind the board (relief + 1.6 back wall)
+
+
+def sensor_frame():
+    """Tray origin and directions in (y, z): s down the slope toward the glass, k out of the board's face."""
+    c = math.sqrt(0.5)
+    zt = CB_Z0 + A + FIT + SC_G + SC_ROOF
+    return (Y0 + 2.0, zt + 24.0), (c, -c), (c, c), zt
+
+
+def sensor_clip_body(xc=0.0):
+    O, t, n, zt = sensor_frame()
+    P = lambda s, k: (O[0] + s * t[0] + k * n[0], O[1] + s * t[1] + k * n[1])
+    X = lambda u: xc + SC_W / 2 - u
+    ext = lambda pts, u0, u1: yz_prism(pts, X(u1), X(u0))
+    ybox = lambda u0, u1, y0, y1, z0, z1: box(X(u1), X(u0), y0, y1, z0, z1)
+    top, yb = CB_Z0 + A, Y0 + D
+    zb = top + FIT                              # underside of the cap
+    yo = yb + 0.3 + SC_G + 1.5                  # rear face
+    z_low = ZC - SLOT / 2 - 1.5                 # rear box closes the gap between the cable covers
     hk_top = ZC + SLOT / 2 - 0.2
-    hk_bot = hk_top - 1.6
-    return [(Y0 - FIT - 2.4, top - 5), (Y0 - FIT, top - 5),
-            (Y0 - FIT, top + FIT), (yb + 0.3, top + FIT), (yb + 0.3, hk_top), (yb - T + 0.2, hk_top),
-            (yb - T + 0.2, hk_bot), (yb + 2.0, hk_bot), (yb + 2.0, top + FIT + SW), (Y0 - FIT - 2.4, top + FIT + SW)]
 
+    # cap, front lip and rear box (same fit on the crossbar as the first print)
+    cap = [(Y0 - FIT - 2.4, top - 5), (Y0 - FIT, top - 5), (Y0 - FIT, zb), (yb + 0.3, zb),
+           (yb + 0.3, z_low), (yo, z_low), (yo, zt), (Y0 - FIT - 2.4, zt)]
+    capb = ext(cap, 0, SC_W)
+    outer = capb.edges().filter_by(bd.Axis.X).filter_by(
+        lambda e: any(abs(e.center().Y - y) < 0.01 and abs(e.center().Z - z) < 0.01
+                      for y, z in ((Y0 - FIT - 2.4, zt), (yo, zt), (yo, z_low))))
+    body = bd.fillet(outer, 1.2)
+    body += ybox(0, SC_GU, yb - T + 0.2, yb + 0.5, hk_top - 1.6, hk_top)               # hook under the slot's upper lip
 
-def sensor_clip_body(xc=0.0, w=24.0):
-    import math
-    body = yz_prism(sensor_clip_profile(), xc - w / 2, xc + w / 2)
-    zt = CB_Z0 + A + FIT + SW
-    c = math.sqrt(0.5)
-    O = (Y0 + 2.0, zt + 26.0)
-    t, n = (c, -c), (c, c)
-    P = lambda s, k: (O[0] + s * t[0] + k * n[0], O[1] + s * t[1] + k * n[1])
-    # tray tilted 45 degrees, facing up and toward the glass
-    c = math.sqrt(0.5)
-    O = (Y0 + 2.0, zt + 26.0)
-    t, n = (c, -c), (c, c)
-    P = lambda s, k: (O[0] + s * t[0] + k * n[0], O[1] + s * t[1] + k * n[1])
-    L, edge, gap, hook = 19.1, 2.5, 1.9, 1.2
-    tray = [P(0, -3), P(L, -3), P(L, gap + 1.2), P(L - edge - hook, gap + 1.2), P(L - edge - hook, gap),
-            P(L - edge, gap), P(L - edge, 0), P(edge, 0), P(edge, gap), P(edge + hook, gap),
-            P(edge + hook, gap + 1.2), P(0, gap + 1.2)]
-    body += yz_prism(tray, xc - w / 2, xc + w / 2)
-    on_mid = lambda y: O[1] - (y - O[0]) - 2 * c * 1.5     # tray mid-thickness, under the board face
-    post = [(Y0 + 4, zt - 0.5), (Y0 + 11, zt - 0.5), (Y0 + 11, on_mid(Y0 + 11)), (Y0 + 4, on_mid(Y0 + 4))]
-    body += yz_prism(post, xc - w / 2, xc + w / 2)
+    # tray and post
+    L, edge, gap, hook = SC_BW + 0.2 + 5.0, 2.5, 1.9, 1.2
+    kt = gap + 1.2
+    tray = ext([P(0, -SC_TRAY), P(L, -SC_TRAY), P(L, kt), P(0, kt)], 0, SC_W)
+    corners = tray.edges().filter_by(bd.Axis.X)
+    tray = bd.fillet(corners, 0.8)
+    y0p, y1p = Y0 + SC_POST[0], Y0 + SC_POST[1]
+    k_line = lambda y, k: O[1] - (y - O[0]) + k * math.sqrt(2)     # z of the line at depth k under board height y
+    post = ext([(y0p, zt - 0.5), (y1p, zt - 0.5), (y1p, k_line(y1p, -SC_TRAY + 0.8)), (y0p, k_line(y0p, -SC_TRAY + 0.8))], 0, SC_W)
+    body += tray
+    body += post
+
+    # board slot: open at the wire end, lips only where the board's face is bare
+    body -= ext([P(edge, 0), P(L - edge, 0), P(L - edge, gap), P(edge, gap)], SC_STOP, SC_W + 1)
+    body -= ext([P(edge + hook, gap - 0.01), P(L - edge - hook, gap - 0.01), P(L - edge - hook, kt + 1), P(edge + hook, kt + 1)], SC_STOP, SC_W + 1)
+    body -= ext([P(edge, gap - 0.01), P(L - edge, gap - 0.01), P(L - edge, kt + 1), P(edge, kt + 1)], SC_LIP_END, SC_W + 1)
+
+    # solder relief behind the wire end of the board
+    u_rel = SC_STOP + 0.15 + SC_BL - SC_RELIEF
+    body -= ext([P(edge, -SC_POCKET), P(L - edge, -SC_POCKET), P(L - edge, 0.01), P(edge, 0.01)], u_rel, SC_W + 1)
+
+    # wire channel: down the post, back along the cap, down behind the crossbar into its rear slot
+    yg0 = y0p + 1.6
+    yg1 = yg0 + SC_G
+    yr1 = yb + 0.3 + SC_G
+    def channel(u0, u1, lip):
+        # lip narrows the mouth from the outer side of the path
+        c = ext([(yg0 + lip, zb - 0.01), (yg1, zb - 0.01), (yg1, k_line(yg1, -SC_POCKET + 0.5)),
+                 (yg0 + lip, k_line(yg0 + lip, -SC_POCKET + 0.5))], u0, u1)
+        c += ybox(u0, u1, yg0 + lip, yr1 - lip, zb - 0.01, zb + SC_G - lip)
+        c += ybox(u0, u1, yb + 0.29, yr1 - lip, z_low + 1.5, zb + SC_G - lip)
+        return c
+    body -= channel(SC_GU, SC_W - 1.0, 0.0)
+    body -= channel(SC_W - 1.01, SC_W - 0.5, 0.5)
+    body -= channel(SC_W - 0.51, SC_W + 1, 1.0)
     return body
 
 
@@ -606,7 +652,7 @@ def bar_hanger():
 
 @model
 def sensor_clip():
-    return _label(_side_down(sensor_clip_body()), "sensor_clip")
+    return _label(_to_origin(bd.Rot(0, 90, 0) * sensor_clip_body()), "sensor_clip")
 
 
 @model
