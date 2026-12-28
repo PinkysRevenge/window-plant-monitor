@@ -24,7 +24,7 @@ def local(day, hh, mm=0):
 
 
 def sun(day):
-    return [t.astimezone(TZ) for t in sun_times(day, 39.88, -105.06)]
+    return [t.astimezone(TZ) for t in sun_times(day, 39.9, -105.1)]
 
 
 # --- DLI math ---

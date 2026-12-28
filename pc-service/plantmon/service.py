@@ -55,8 +55,16 @@ class Sunlight:
         return tuple(t.astimezone(self.tz) for t in light.sun_times(day, loc.latitude, loc.longitude))
 
     def sun_dli(self, start: float, end: float) -> float:
-        lux = self.db.readings(self.cfg.esp32.light_entity, start, end)
-        return light.dli(lux, self.cfg.lights.sun_ppfd_per_lux, start, end)
+        """Sunlight between start and end. Light outside sunrise to sunset is lamps, so it isn't counted."""
+        total, day = 0.0, datetime.fromtimestamp(start, self.tz).date()
+        while day <= datetime.fromtimestamp(end, self.tz).date():
+            rise, set_ = (t.timestamp() for t in self.sun_times(day))
+            lo, hi = max(start, rise), min(end, set_)
+            if lo < hi:
+                lux = self.db.readings(self.cfg.esp32.light_entity, lo, hi)
+                total += light.dli(lux, self.cfg.lights.sun_ppfd_per_lux, lo, hi)
+            day += timedelta(days=1)
+        return total
 
     def led_hours(self, start: float, end: float) -> float:
         return light.integrate(self.db.plug_states(start, end), start, end) / 3600
@@ -124,7 +132,8 @@ class Service:
         self._use(cfg)
         self.cam = PlantCam(cfg, self.on_reading)
         self.config_mtime = CONFIG_PATH.stat().st_mtime
-        self.last_reading = self.last_plug_ok = time.time()  # the offline clock starts now
+        # the offline clocks start now
+        self.last_reading = self.last_light = self.last_plug_ok = time.time()
         self.plan = None
         self.next_plan = 0.0
         self.last_logged = {}
@@ -147,6 +156,8 @@ class Service:
         self.last_reading = time.time()
         if ignored_entity(name, self.cfg):
             return
+        if name == self.cfg.esp32.light_entity:
+            self.last_light = self.last_reading
         if name == self.cfg.esp32.light_entity and self.calibrating():
             return  # the sensor is under the LEDs, so this isn't sunlight
         self.db.add_reading(self.last_reading, name, value)
@@ -259,6 +270,12 @@ class Service:
         limit = self.cfg.health.offline_minutes * 60
         if now - self.last_reading > limit:
             await self.tasks.ensure("offline:cam", "Plant cam offline", watering.recreate_after_hours)
+        elif now - self.last_light > limit:  # the board is fine but its light sensor isn't
+            await self.tasks.ensure("offline:light", "Check the light sensor wiring",
+                                    watering.recreate_after_hours,
+                                    description=f"No light reading for {limit / 60:.0f} minutes, but the "
+                                                "plant cam is online. Missing light counts as darkness, "
+                                                "so the grow lights may run longer than needed.")
         if now - self.last_plug_ok > limit and not self.calibrating():
             await self.tasks.ensure("offline:plug", "Grow light plug offline",
                                     watering.recreate_after_hours)

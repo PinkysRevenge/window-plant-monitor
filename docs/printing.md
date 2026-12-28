@@ -49,9 +49,27 @@ changing the design.
 Cover strips: print 7 at 240 mm and cut these lengths (mm). Crossbar: 151, 151, 136, 126, 59, 49.
 Left upright: 213, 78, 57. Right upright: 213, 155.
 
-## Settings that worked for watertight pots
+## Watertight pot settings (PETG)
 
-5 perimeters, 6 bottom layers, calibrated flow +4%, 250 °C, part fan 30 to 50%, aligned seam,
-0.24 mm layers. The first pot still had a slight leak, so also dry the filament before printing
-(about 65 °C for 4 to 6 h) and cap PETG volumetric speed at 8 to 10 mm³/s. A food-safe two-part epoxy
-coat on the inside of the reservoir fixes a pot that already leaks.
+The pot walls and floor are only 2.0 mm thick. These settings slice to fully solid walls, corners and
+floor in OrcaSlicer. The pot printed with them hasn't been leak-tested yet.
+
+| Setting | Value |
+|---|---|
+| Layer height | 0.20 mm |
+| Wall loops | 13 (the walls only fit about 5 lines; the rest fill the thick bottom corners, which otherwise get sparse infill) |
+| Bottom / top layers | 6 / 5 |
+| Flow | 5 to 6% above your calibrated value |
+| Nozzle / bed | 255 / 85 °C |
+| Part fan | 30 to 50%, off for the first 3 layers |
+| Max volumetric speed | 8 mm³/s |
+| Outer / inner wall speed | 40 / 60 mm/s |
+| Internal solid infill / gap infill | 60 / 40 mm/s |
+| First layer / first layer infill | 30 / 40 mm/s |
+| Seam | Aligned, scarf joint on, staggered inner seams on |
+| Seam gap | **0%**, with the percent sign. A bare `10` means 10 mm and leaves every wall loop short |
+
+- Dry the filament first, about 65 °C for 4 to 6 h.
+- Test each pot before use: fill it and leave it on a dry paper towel for 24 h.
+- The first pot (0.24 mm layers, 5 walls) had a slight leak. A food-safe two-part epoxy coat inside the
+  reservoir fixes a pot that leaks.

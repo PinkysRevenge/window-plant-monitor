@@ -175,6 +175,37 @@ def test_offline_tasks(make_service):
     assert service.tasks.client.created == ["Plant cam offline", "Grow light plug offline"]
 
 
+def test_light_sensor_failure_is_reported_while_the_cam_is_online(make_service):
+    service = make_service()
+    service.last_light = time.time() - 31 * 60
+    service.on_reading("WiFi Signal", -60)  # other readings still arrive
+    asyncio.run(service.check_tasks())
+    asyncio.run(service.check_tasks())
+    assert service.tasks.client.created == ["Check the light sensor wiring"]
+
+
+def test_light_readings_keep_the_light_sensor_alert_away(make_service):
+    service = make_service()
+    service.last_light = time.time() - 31 * 60
+    service.on_reading("Plant Light", 0.0)  # dark, but working
+    asyncio.run(service.check_tasks())
+    assert service.tasks.client.created == []
+
+
+def test_lamp_light_after_dark_is_not_counted_as_sun(make_service):
+    service = make_service()
+    sun = service.sunlight
+    day = datetime(2026, 12, 28, tzinfo=TZ)
+    start = day.timestamp()
+    rise, set_ = (t.timestamp() for t in sun.sun_times(day.date()))
+    for minute in range(48 * 60):  # 1000 lux around the clock for two days
+        service.db.add_reading(start + minute * 60, "Plant Light", 1000)
+    one_day = 1000 * service.cfg.lights.sun_ppfd_per_lux * (set_ - rise) / 1e6
+    assert sun.sun_dli(start, start + 86400) == pytest.approx(one_day, rel=0.01)
+    assert sun.sun_dli(set_, start + 86400) == 0
+    assert sun.sun_dli(start, start + 2 * 86400) == pytest.approx(2 * one_day, rel=0.01)
+
+
 def test_similar_tasks():
     assert similar("Trim the yellow leaves", "trim yellow leaves.")
     assert not similar("Refill pot 1", "Thin the seedlings")

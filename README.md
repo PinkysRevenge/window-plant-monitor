@@ -41,8 +41,8 @@ pc-service/                 Python service: logging, light control, tasks, daily
 
 ## Status
 
-- Frame, camera box and test kit: designed and checked, test prints in progress
-- Firmware: stage 2 config written and validated, not yet flashed
+- Frame, camera box and test kit: designed, printed and installed in one window
+- Firmware: running, with the camera, light sensor and one of three soil probes connected
 - PC service: built, see [pc-service/](pc-service/README.md)
 
 ## Editing the model

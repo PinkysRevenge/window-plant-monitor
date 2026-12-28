@@ -13,7 +13,7 @@ Quantities are for one window (3 pots) unless noted. Prices are what was paid in
 | Barrina T5 1 ft LED grow light, 5000K | 2 | Sold as a 4-pack; bars link together | |
 | Kasa HS103 smart plug | 1 | Switches the grow lights | owned |
 | Micro-USB cable + 5 V USB supply (1 A or more) | 1 | Powers the ESP32-CAM | |
-| WAGO 221-413 lever connectors | 4 | Splices in the upright channel (24 AWG minimum) | |
+| WAGO 221-413 lever connectors | 10 | Splices in the upright channel (24 AWG minimum): 4 each for 3.3 V and GND, 1 each for SDA and SCL. 6 are enough with one soil probe | |
 | 24 AWG stranded hookup wire | ~3 m | Sensor runs | |
 | Clear nail polish, conformal coating or heat-shrink | | Seals the top of each soil probe | |
 
@@ -51,4 +51,4 @@ Per window. STLs are in `stl/frame/`, already oriented for printing.
 | Part | Notes |
 |---|---|
 | Spinach seed | Botanical Interests 'Bloomsdale' (slow to bolt, good as baby leaf) or 'Olympia' hybrid (more bolt resistant) |
-| Potting mix | Fine, peat or coir based, suitable for wicking pots |
+| Potting mix | Fine, peat or coir based, without large bark pieces, so it wicks and small seeds make contact |
