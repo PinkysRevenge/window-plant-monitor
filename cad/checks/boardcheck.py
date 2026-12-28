@@ -14,13 +14,19 @@ def seat(origin, t, n, width_dir, L, W, thick):
     return pl * bd.Box(L, W, thick - 0.05, align=(bd.Align.MIN, bd.Align.CENTER, bd.Align.MIN))
 
 c = math.sqrt(0.5)
-# sensor clip (xc = 0): tray in the y-z plane
-zt = lf.CB_Z0 + lf.A + lf.FIT + lf.SW
-O = (lf.Y0 + 2.0, zt + 26.0)
+# sensor clip (xc = 0): the real board seated against the stop, solder on its back, wires turning into the channel
 sens = lf.sensor_clip_body(0.0)
-t3, n3 = (0, c, -c), (0, c, c)
-s0 = 2.5 + 0.2; o3 = (0, O[0] + s0 * c, O[1] - s0 * c)
-board_s = seat(o3, t3, n3, None, 19.1 - 2 * 2.7, 18.0, 1.7)
+O3, t2, n2, zt = lf.sensor_frame()
+def slab(u0, u1, s0, s1, k0, k1):
+    P = lambda s_, k: (O3[0] + s_ * t2[0] + k * n2[0], O3[1] + s_ * t2[1] + k * n2[1])
+    X = lambda u: lf.SC_W / 2 - u
+    return lf.yz_prism([P(s0, k0), P(s1, k0), P(s1, k1), P(s0, k1)], X(u1), X(u0))
+ub = lf.SC_STOP + 0.1
+s0 = 2.5 + 0.1
+board_s = slab(ub, ub + lf.SC_BL, s0, s0 + lf.SC_BW, 0.05, 1.65)
+parts_s = slab(ub + 10.4, ub + lf.SC_BL - 0.3, s0 + 0.3, s0 + lf.SC_BW - 0.3, 1.65, 3.0)      # face components
+solder_s = slab(ub + lf.SC_BL - 4.5, ub + lf.SC_BL + 2.4, s0 + 0.4, s0 + lf.SC_BW - 0.4, -3.5, 0.05)  # joints and wire turns
+board_s = board_s + parts_s + solder_s
 # camera mount: plate in the x-z plane
 # camera: the board stack (assumed 40.5 x 27, 16 mm tall at its edges) plus the lens module
 # (9 mm square, up to LENS_K) must fit in the closed box, tray and lid together
@@ -38,7 +44,7 @@ for name, body, slab in (("sensor clip", sens, board_s), ("camera mount", cam, b
     v = sum(x.volume for x in ov.solids()) if ov else 0.0
     print(f"{name}: overlap with the board seat = {v:.2f} mm^3 -> {'CLEAR' if v < 0.01 else 'BLOCKED'}")
 # planted fault: a block standing on the sensor tray face
-fault = sens + (bd.Pos(0, O[0] + 6 * c, O[1] - 6 * c) * bd.Box(6, 4, 4))
+fault = sens + (bd.Pos(0, O3[0] + 6 * c, O3[1] - 6 * c) * bd.Box(6, 4, 4))
 ov = fault & board_s
 print("planted fault detected:", sum(x.volume for x in ov.solids()) > 0.01 if ov else False)
 for name, body, slab in (("sensor clip", sens, board_s), ("camera mount", cam, board_c)):
