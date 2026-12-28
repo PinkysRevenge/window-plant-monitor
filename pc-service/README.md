@@ -90,6 +90,7 @@ Photos are in `data/photos/`. Logs rotate daily and are kept for 30 days.
 come on as late as they can and still cover the shortfall by the end of the window. With weak LEDs or a
 dark day that can mean a morning start.
 
+- *Sunlight* only counts readings between sunrise and sunset, so room lights in the evening are ignored.
 - *Sun still to come* is a low estimate. With 3 or more days of history it is the lower quartile of
   what recent days brought after this time, scaled down if today is darker than usual. Before that, it is
   half the current light level held until sunset.
@@ -103,8 +104,9 @@ water to add (`reservoir_cups`). If you tick one off yourself, it
 isn't created again for 12 hours, because the soil takes time to wick. Only tasks the service created are
 closed.
 
-**Offline tasks.** Created after 30 minutes without a reading, or without contact with the plug. Tick
-them off yourself.
+**Offline tasks.** Created after 30 minutes without any reading, without a light reading while the plant
+cam is still online ("Check the light sensor wiring"), or without contact with the plug. Tick them off
+yourself.
 
 **Daily review.** At 12:30, or up to 15:00 if the PC was off or something failed. The photo goes to the
 Claude API; at most 2 tasks a day come back, minus any that resemble an open task.

@@ -3,7 +3,7 @@
 # to this file within 10 minutes; restart it after changing esp32 settings.
 
 location:
-  latitude: 39.9
+  latitude: 39.9        # one decimal is plenty for sunrise and sunset; this file is public
   longitude: -105.1
   timezone: America/Denver
 
